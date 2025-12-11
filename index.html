@@ -1,0 +1,579 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Advanced Web Development Project — Single File</title>
+  <meta name="description" content="Image carousel, interactive quiz, API integrations, accessibility, responsive design and progressive enhancements in one single-file demo." />
+
+  <!-- ====== Styles (advanced, responsive, CSS variables, animations) ====== -->
+  <style>
+    :root{
+      --bg: #0f1724;
+      --card: #0b1220;
+      --muted: #94a3b8;
+      --accent: #4A6CF7;
+      --accent-2: #3cc9a7;
+      --glass: rgba(255,255,255,0.04);
+      --radius: 12px;
+      --container-max: 1100px;
+      --shadow: 0 8px 30px rgba(2,6,23,0.6);
+      --ease: cubic-bezier(.2,.9,.3,1);
+    }
+
+    *{box-sizing: border-box}
+    html,body{height:100%;}
+    body{
+      margin:0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+      background: linear-gradient(180deg,#071027 0%, #0d1b2a 100%);
+      color: #e6eef8;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding: 28px 20px;
+    }
+
+    .wrap{
+      max-width: var(--container-max);
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 420px;
+      gap: 28px;
+      align-items:start;
+    }
+
+    header{
+      grid-column: 1 / -1;
+      background: linear-gradient(90deg,var(--card), rgba(255,255,255,0.02));
+      border-radius: 16px;
+      padding:18px 22px;
+      display:flex;
+      gap:18px;
+      align-items:center;
+      box-shadow: var(--shadow);
+      position:sticky; top:12px;
+      z-index:50;
+      border: 1px solid rgba(255,255,255,0.03);
+    }
+
+    .logo{
+      width:56px; height:56px; border-radius:10px; background:linear-gradient(135deg,var(--accent),#6b8cff); display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;color:white;
+      box-shadow: 0 6px 18px rgba(74,108,247,0.14);
+    }
+
+    header h1{font-size:18px;margin:0}
+    header p{margin:0;color:var(--muted);font-size:13px}
+
+    /* ---------- Main card styles ---------- */
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.012));
+      border-radius: var(--radius);
+      padding:18px;
+      border: 1px solid rgba(255,255,255,0.03);
+      box-shadow: 0 8px 30px rgba(2,6,23,0.6);
+    }
+
+    /* ---------- Carousel ---------- */
+    .carousel{
+      position:relative; overflow:hidden; border-radius:12px; height:360px;
+      display:flex; align-items:center; justify-content:center;
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.06));
+    }
+
+    .slides{display:flex; transition: transform 600ms var(--ease); height:100%;}
+    .slide{min-width:100%; height:100%; position:relative; display:flex; align-items:center; justify-content:center; overflow:hidden}
+    .slide img{width:100%; height:100%; object-fit:cover; display:block; filter:grayscale(0%); transform:scale(1); transition: transform 800ms var(--ease)}
+    .slide .caption{position:absolute; bottom:22px; left:22px; right:22px; color:white; text-shadow:0 6px 20px rgba(0,0,0,0.6); backdrop-filter: blur(6px); background: linear-gradient(90deg, rgba(0,0,0,0.28), rgba(0,0,0,0.18)); padding:12px;border-radius:10px}
+
+    .carousel .controls{position:absolute; inset:0; display:flex; align-items:center; justify-content:space-between; pointer-events:none}
+    .carousel button.control{
+      pointer-events:auto; background:rgba(0,0,0,0.45); border:0; color:white; width:46px; height:46px; border-radius:50%; margin:12px; display:grid; place-items:center; cursor:pointer;
+      transition: transform 180ms var(--ease), background 180ms var(--ease);
+    }
+    .carousel button.control:hover{ transform:translateY(-3px); background:rgba(0,0,0,0.6) }
+
+    .indicators{position:absolute; left:50%; transform:translateX(-50%); bottom:12px; display:flex; gap:8px}
+    .indicators button{width:10px;height:10px;border-radius:50%;border:0;background:rgba(255,255,255,0.18); cursor:pointer}
+    .indicators button[aria-pressed="true"]{background:var(--accent)}
+
+    /* autoplay progress bar */
+    .progress-wrap{position:absolute; left:0; right:0; bottom:0; height:4px; background:rgba(255,255,255,0.03)}
+    .progress{height:100%; width:0%; background:linear-gradient(90deg,var(--accent),var(--accent-2)); transition: width 0.2s linear}
+
+    /* ---------- Right column: Quiz + API ---------- */
+    .side{display:flex; flex-direction:column; gap:20px}
+
+    .quiz{display:flex; flex-direction:column; gap:12px}
+    .quiz .meta{display:flex; justify-content:space-between; align-items:center; color:var(--muted); font-size:13px}
+    .question{font-size:18px; margin:0 0 6px 0}
+
+    .options{display:grid; gap:10px}
+    .option{background:var(--glass); border-radius:10px; padding:12px; cursor:pointer; border:1px solid rgba(255,255,255,0.03); transition: transform 160ms var(--ease), box-shadow 160ms var(--ease)}
+    .option:hover{ transform: translateY(-4px); box-shadow: 0 8px 18px rgba(8,12,20,0.6)}
+    .option[aria-pressed="true"]{outline:2px solid rgba(255,255,255,0.06)}
+
+    .btn-row{display:flex; gap:10px}
+    .btn{background:var(--accent); padding:10px 14px; border-radius:10px; border:0; color:white; cursor:pointer}
+    .btn.ghost{background:transparent; border:1px solid rgba(255,255,255,0.06)}
+
+    /* score list */
+    .scores{max-height:160px; overflow:auto; padding:12px; background:rgba(255,255,255,0.02); border-radius:8px}
+    .score-item{display:flex; justify-content:space-between; gap:8px; padding:6px 0; border-bottom:1px dashed rgba(255,255,255,0.02); color:var(--muted); font-size:14px}
+
+    /* API box */
+    .api{padding:14px; border-radius:10px; background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.008));}
+    .api .result{min-height:48px; display:flex; align-items:center; gap:12px}
+    .loader{width:20px;height:20px;border-radius:50%; border:3px solid rgba(255,255,255,0.08); border-top-color:var(--accent); animation:spin 0.9s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    /* utilities */
+    .muted{color:var(--muted)}
+
+    /* responsive */
+    @media (max-width: 980px){
+      .wrap{grid-template-columns:1fr;}
+      .carousel{height:260px}
+    }
+    @media (max-width:560px){
+      header{flex-direction:column; align-items:flex-start}
+      .carousel{height:200px}
+    }
+  </style>
+</head>
+<body>
+
+  <div class="wrap">
+
+    <header role="banner" class="card">
+      <div class="logo" aria-hidden>AW</div>
+      <div>
+        <h1>Advanced Web Development Project</h1>
+        <p>Image carousel • interactive quiz (progress, timer, persistence) • API demos • accessible & responsive</p>
+      </div>
+      <div style="margin-left:auto; text-align:right">
+        <p class="muted" style="margin:0;font-size:13px">Single-file demo — save and open locally</p>
+        <p style="margin:0;color:var(--muted);font-size:12px">Hints: use ← → to navigate carousel • Tab to interact</p>
+      </div>
+    </header>
+
+    <!-- ====== LEFT: Carousel + Content ====== -->
+    <main aria-labelledby="project-title" class="card" style="padding-bottom:20px">
+      <h2 id="project-title" style="margin-top:0">Interactive Image Carousel</h2>
+
+      <section class="carousel" aria-roledescription="carousel" aria-label="Hero images" data-autoplay="true" data-interval="6000">
+        <div class="slides" id="slides" aria-live="polite">
+          <figure class="slide" data-index="0">
+            <img src="https://picsum.photos/id/1018/1200/720" alt="Mountain lake at sunrise" loading="lazy">
+            <figcaption class="caption">Mountain lake — calm sunrise over mirrored water.</figcaption>
+          </figure>
+          <figure class="slide" data-index="1">
+            <img src="https://picsum.photos/id/1025/1200/720" alt="A playful dog running in a field" loading="lazy">
+            <figcaption class="caption">Joyful companion — the happy running dog.</figcaption>
+          </figure>
+          <figure class="slide" data-index="2">
+            <img src="https://picsum.photos/id/1043/1200/720" alt="Modern city skyline at dusk" loading="lazy">
+            <figcaption class="caption">City skyline — lights coming alive at dusk.</figcaption>
+          </figure>
+        </div>
+
+        <div class="controls" aria-hidden>
+          <button class="control" id="prevBtn" aria-label="Previous slide">&#9664;</button>
+          <button class="control" id="nextBtn" aria-label="Next slide">&#9654;</button>
+        </div>
+
+        <div class="indicators" role="tablist" id="dots"></div>
+        <div class="progress-wrap" aria-hidden><div class="progress" id="progress"></div></div>
+      </section>
+
+      <section style="margin-top:18px; display:flex; gap:12px; align-items:center; justify-content:space-between;">
+        <div class="muted">Auto-advance every <strong id="intervalLabel">6s</strong> — hover to pause</div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn ghost" id="toggleAutoplay">Pause</button>
+          <button class="btn" id="shuffleBtn">Shuffle Slides</button>
+        </div>
+      </section>
+
+      <hr style="margin:18px 0;border:0;border-top:1px solid rgba(255,255,255,0.03)">
+
+      <section>
+        <h3 style="margin:0 0 8px 0">Project Notes</h3>
+        <p class="muted" style="margin:0">This demo emphasizes progressive enhancement, accessibility (ARIA attributes & keyboard support), and persistence using localStorage. The quiz on the right supports timed questions and stores scores to the browser.</p>
+      </section>
+    </main>
+
+    <!-- ====== RIGHT: Quiz + API boxes ====== -->
+    <aside class="side">
+
+      <div class="card quiz" role="region" aria-labelledby="quiz-title">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <div>
+            <h3 id="quiz-title" style="margin:0">Interactive Quiz</h3>
+            <p class="muted" style="margin:4px 0 0 0; font-size:13px">Progressive questions • per-question timer • saves scores to localStorage</p>
+          </div>
+          <div style="text-align:right">
+            <div class="muted">Score: <span id="scoreBadge">0</span></div>
+            <div class="muted">Q <span id="qIndex">0</span>/<span id="qTotal">0</span></div>
+          </div>
+        </div>
+
+        <div style="margin-top:8px">
+          <p class="question" id="questionText">Loading...</p>
+          <div class="meta">
+            <div class="muted">Time left: <span id="timeLeft">--</span>s</div>
+            <div class="muted">Difficulty: <span id="difficulty">—</span></div>
+          </div>
+
+          <div class="options" id="options" role="list" aria-live="polite" style="margin-top:8px"></div>
+
+          <div class="btn-row" style="margin-top:12px">
+            <button class="btn" id="nextQuestion">Next</button>
+            <button class="btn ghost" id="restartQuiz">Restart</button>
+            <button class="btn ghost" id="saveScore">Save Score</button>
+          </div>
+        </div>
+
+        <div style="margin-top:10px">
+          <small class="muted">Tip: Select an option or press number keys (1–4). Answers are revealed after selection.</small>
+        </div>
+      </div>
+
+      <div class="card api" role="region" aria-labelledby="api-title">
+        <h3 id="api-title" style="margin-top:0">API Demos</h3>
+        <div style="display:flex; gap:8px; margin-bottom:8px">
+          <button class="btn" id="jokeBtn">Random Joke</button>
+          <button class="btn" id="adviceBtn">Random Advice</button>
+          <button class="btn ghost" id="clearCache">Clear Scores</button>
+        </div>
+        <div class="result" id="apiResult">
+          <div class="muted">No result yet</div>
+        </div>
+      </div>
+
+      <div class="card" aria-labelledby="scores-title">
+        <h4 id="scores-title" style="margin:0 0 8px 0">Saved Scores</h4>
+        <div class="scores" id="scoresList">
+          <div class="muted">No saved scores — play the quiz and save your result.</div>
+        </div>
+      </div>
+
+    </aside>
+
+  </div>
+
+  <!-- ====== Script: Progressive, accessible JS (carousel, quiz, API) ====== -->
+  <script>
+    /* ========= Helper utilities ========= */
+    const $ = sel => document.querySelector(sel);
+    const $$ = sel => Array.from(document.querySelectorAll(sel));
+
+    /* ========= CAROUSEL ========= */
+    (function initCarousel(){
+      const carousel = document.querySelector('.carousel');
+      const slidesEl = document.getElementById('slides');
+      const slides = Array.from(slidesEl.children);
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const dotsWrap = document.getElementById('dots');
+      const progressBar = document.getElementById('progress');
+      const intervalLabel = document.getElementById('intervalLabel');
+
+      let current = 0;
+      const interval = parseInt(carousel.dataset.interval) || 6000;
+      intervalLabel.textContent = Math.round(interval/1000) + 's';
+      let autoplay = carousel.dataset.autoplay === 'true';
+      let timer = null;
+      let progressTimer = null;
+
+      // build indicators
+      slides.forEach((s,i) => {
+        const btn = document.createElement('button');
+        btn.setAttribute('role','tab');
+        btn.setAttribute('aria-pressed', i===0 ? 'true' : 'false');
+        btn.title = `Go to slide ${i+1}`;
+        btn.addEventListener('click', () => goTo(i, true));
+        dotsWrap.appendChild(btn);
+      });
+
+      function goTo(index, userTriggered=false){
+        index = (index+slides.length) % slides.length;
+        slidesEl.style.transform = `translateX(-${index*100}%)`;
+        dotsWrap.querySelectorAll('button').forEach((b,bi)=> b.setAttribute('aria-pressed', bi===index));
+        current = index;
+        resetProgress();
+      }
+
+      function next(){ goTo(current+1); }
+      function prev(){ goTo(current-1); }
+
+      prevBtn.addEventListener('click', prev);
+      nextBtn.addEventListener('click', next);
+
+      // keyboard support
+      document.addEventListener('keydown', (e)=>{
+        if(e.key === 'ArrowLeft') prev();
+        if(e.key === 'ArrowRight') next();
+      });
+
+      // autoplay with progress bar
+      function startAutoplay(){
+        stopAutoplay();
+        let start = Date.now();
+        progressBar.style.width = '0%';
+
+        progressTimer = setInterval(()=>{
+          const elapsed = Date.now() - start;
+          const pct = Math.min(100, (elapsed/interval)*100);
+          progressBar.style.width = pct + '%';
+        }, 100);
+
+        timer = setInterval(()=>{
+          next();
+        }, interval);
+      }
+      function stopAutoplay(){ clearInterval(timer); clearInterval(progressTimer); progressBar.style.width = '0%'; }
+      function resetProgress(){ if(autoplay) { startAutoplay(); } }
+
+      // pause on hover/focus
+      carousel.addEventListener('mouseenter', ()=>{ if(autoplay){ stopAutoplay(); $('#toggleAutoplay').textContent = 'Resume'; } });
+      carousel.addEventListener('mouseleave', ()=>{ if(autoplay){ startAutoplay(); $('#toggleAutoplay').textContent = 'Pause'; } });
+
+      $('#toggleAutoplay').addEventListener('click', ()=>{
+        autoplay = !autoplay;
+        carousel.dataset.autoplay = autoplay;
+        if(autoplay) startAutoplay(); else stopAutoplay();
+        $('#toggleAutoplay').textContent = autoplay ? 'Pause' : 'Resume';
+      });
+
+      $('#shuffleBtn').addEventListener('click', ()=>{
+        // Shuffle slide nodes (Fisher-Yates)
+        for(let i=slides.length-1;i>0;i--){
+          const j = Math.floor(Math.random()*(i+1));
+          slidesEl.appendChild(slides[j]);
+          slides[j] = slides[i];
+          slides[i] = slidesEl.children[i];
+        }
+        // re-read
+        const newSlides = Array.from(slidesEl.children);
+        newSlides.forEach((s,idx)=> s.setAttribute('data-index', idx));
+        goTo(0);
+      });
+
+      // initialize
+      goTo(0);
+      if(autoplay) startAutoplay();
+
+      // Expose to window for debug (optional)
+      window._carousel = { goTo, next, prev };
+    })();
+
+    /* ========= QUIZ SYSTEM ========= */
+    (function initQuiz(){
+      const sampleQuestions = [
+        { q: 'Which language is used to style webpages?', options:['Java','C++','CSS','SQL'], a:2, difficulty:'Easy', time:15 },
+        { q: 'Which HTML element is used to define important text?', options:['<strong>','<b>','<i>','<em>'], a:0, difficulty:'Easy', time:12 },
+        { q: 'Which array method creates a new array by calling a function on every element?', options:['map','filter','reduce','forEach'], a:0, difficulty:'Medium', time:18 },
+        { q: 'What does API stand for?', options:['Application Programming Interface','Applied Program Interaction','Alternate Process Interface','Automated Programming Input'], a:0, difficulty:'Easy', time:12 }
+      ];
+
+      const qText = $('#questionText');
+      const optionsEl = $('#options');
+      const scoreBadge = $('#scoreBadge');
+      const qIndexEl = $('#qIndex');
+      const qTotalEl = $('#qTotal');
+      const timeLeft = $('#timeLeft');
+      const difficultyEl = $('#difficulty');
+
+      let questions = sampleQuestions.slice();
+      let current = 0; let score = 0; let timer = null; let remaining = 0; let answered = false;
+
+      function renderQuestion(){
+        answered = false;
+        if(current >= questions.length){
+          qText.textContent = 'Quiz complete — well done! Save your score to keep it.';
+          optionsEl.innerHTML = '';
+          qIndexEl.textContent = questions.length;
+          qTotalEl.textContent = questions.length;
+          timeLeft.textContent = '--';
+          difficultyEl.textContent = '--';
+          return;
+        }
+
+        const item = questions[current];
+        qText.textContent = item.q;
+        difficultyEl.textContent = item.difficulty;
+        qIndexEl.textContent = (current+1);
+        qTotalEl.textContent = questions.length;
+        optionsEl.innerHTML = '';
+
+        item.options.forEach((opt, i)=>{
+          const div = document.createElement('div');
+          div.className = 'option';
+          div.tabIndex = 0;
+          div.role = 'listitem';
+          div.setAttribute('data-index', i);
+          div.innerHTML = `<strong>${i+1}.</strong> <span>${opt}</span>`;
+
+          div.addEventListener('click', ()=>select(i));
+          div.addEventListener('keydown', (e)=>{ if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(i);} });
+          optionsEl.appendChild(div);
+        });
+
+        // start timer for this question
+        startTimer(item.time || 12);
+      }
+
+      function startTimer(seconds){
+        clearInterval(timer);
+        remaining = seconds;
+        timeLeft.textContent = remaining;
+        timer = setInterval(()=>{
+          remaining--;
+          timeLeft.textContent = remaining;
+          if(remaining <= 0){ clearInterval(timer); timeLeft.textContent = 0; reveal(-1); };
+        }, 1000);
+      }
+
+      function select(choice){
+        if(answered) return;
+        answered = true;
+        clearInterval(timer);
+        const item = questions[current];
+        const correct = item.a;
+
+        if(choice === correct){ score += 10; scoreBadge.textContent = score; }
+
+        // reveal answers visually
+        $$('#options .option').forEach(o=>{
+          const idx = Number(o.getAttribute('data-index'));
+          if(idx === correct){ o.style.border = '2px solid rgba(60,201,167,0.4)'; }
+          if(idx === choice && idx !== correct){ o.style.border = '2px solid rgba(255,80,80,0.28)'; }
+        });
+
+        // small delay then auto-advance
+        setTimeout(()=>{
+          // nothing — wait for Next click
+        }, 600);
+      }
+
+      function reveal(forced){
+        // forced = -1 when time ran out
+        if(answered) return;
+        answered = true;
+        clearInterval(timer);
+        const correct = questions[current].a;
+        $$('#options .option').forEach(o=>{
+          const idx = Number(o.getAttribute('data-index'));
+          if(idx === correct) o.style.border = '2px solid rgba(60,201,167,0.4)';
+        });
+      }
+
+      $('#nextQuestion').addEventListener('click', ()=>{
+        current++;
+        renderQuestion();
+      });
+
+      $('#restartQuiz').addEventListener('click', ()=>{
+        current = 0; score = 0; scoreBadge.textContent = score; questions = sampleQuestions.slice(); renderQuestion();
+      });
+
+      $('#saveScore').addEventListener('click', ()=>{
+        const payload = { score, date: new Date().toISOString(), totalQs: questions.length };
+        const list = JSON.parse(localStorage.getItem('aw_scores') || '[]');
+        list.unshift(payload);
+        localStorage.setItem('aw_scores', JSON.stringify(list));
+        renderScores();
+        alert('Score saved locally');
+      });
+
+      function renderScores(){
+        const list = JSON.parse(localStorage.getItem('aw_scores') || '[]');
+        const el = $('#scoresList');
+        if(!list.length){ el.innerHTML = '<div class="muted">No saved scores — play the quiz and save your result.</div>'; return; }
+        el.innerHTML = '';
+        list.forEach(s=>{
+          const div = document.createElement('div'); div.className='score-item';
+          const date = new Date(s.date).toLocaleString();
+          div.innerHTML = `<div>${date}</div><div><strong>${s.score}</strong></div>`;
+          el.appendChild(div);
+        });
+      }
+
+      $('#clearCache').addEventListener('click', ()=>{ localStorage.removeItem('aw_scores'); renderScores(); });
+
+      // keyboard numeric shortcuts
+      document.addEventListener('keydown', (e)=>{
+        if(e.key >= '1' && e.key <= '4'){
+          const idx = Number(e.key) - 1;
+          const candidate = document.querySelector('.option[data-index="'+idx+'"]');
+          if(candidate) candidate.click();
+        }
+      });
+
+      // initialize
+      renderScores();
+      renderQuestion();
+
+      // expose for debugging
+      window._quiz = { renderQuestion };
+    })();
+
+    /* ========= API Fetch demos (with graceful error handling) ========= */
+    (function initAPIs(){
+      const apiResult = $('#apiResult');
+
+      function setResult(node){ apiResult.innerHTML = ''; apiResult.appendChild(node); }
+      function makeText(txt){ const d=document.createElement('div'); d.textContent=txt; d.className='muted'; return d; }
+
+      async function fetchJSON(url){
+        const controller = new AbortController();
+        const timeout = setTimeout(()=> controller.abort(), 9000);
+        try{
+          const res = await fetch(url, { signal: controller.signal });
+          clearTimeout(timeout);
+          if(!res.ok) throw new Error(res.statusText||'Request failed');
+          return await res.json();
+        }catch(err){ clearTimeout(timeout); throw err }
+      }
+
+      $('#jokeBtn').addEventListener('click', async ()=>{
+        setResult((()=>{ const l=document.createElement('div'); l.className='loader'; return l })());
+        try{
+          // public joke API
+          const data = await fetchJSON('https://official-joke-api.appspot.com/random_joke');
+          const node = document.createElement('div');
+          node.innerHTML = `<strong>${data.setup}</strong><div style="margin-top:6px">${data.punchline}</div>`;
+          setResult(node);
+        }catch(err){ setResult(makeText('Error fetching joke — '+ (err.message||'unknown'))); }
+      });
+
+      $('#adviceBtn').addEventListener('click', async ()=>{
+        setResult((()=>{ const l=document.createElement('div'); l.className='loader'; return l })());
+        try{
+          const data = await fetchJSON('https://api.adviceslip.com/advice');
+          // advice API returns {slip:{advice}} or sometimes cached string
+          const slip = data.slip || (typeof data === 'string' ? JSON.parse(data).slip : null);
+          setResult(makeText(slip ? slip.advice : 'No advice found'));
+        }catch(err){ setResult(makeText('Error fetching advice — '+ (err.message||'unknown'))); }
+      });
+
+      // expose small helper for dev
+      window._apiFetch = { fetchJSON };
+    })();
+
+    /* ========= Small progressive enhancement: detect offline ========= */
+    (function(){
+      function updateOnlineStatus(){
+        if(!navigator.onLine){
+          const n = document.createElement('div'); n.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:18px;background:#ff4d6d;padding:8px 12px;border-radius:10px;color:white;font-weight:600;';
+          n.textContent = 'You are offline — API demos unavailable'; n.id='offlineNote'; document.body.appendChild(n);
+        } else { const ex=document.getElementById('offlineNote'); if(ex) ex.remove(); }
+      }
+      window.addEventListener('online', updateOnlineStatus);
+      window.addEventListener('offline', updateOnlineStatus);
+      updateOnlineStatus();
+    })();
+
+  </script>
+</body>
+</html>
